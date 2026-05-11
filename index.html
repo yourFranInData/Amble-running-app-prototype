@@ -1,0 +1,2382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Amble — Know your city by foot</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&family=Geist+Mono:wght@400;500&family=Geist:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f5f2ec;
+  --surface: #ffffff;
+  --ink: #1a1a17;
+  --ink-soft: #4a4942;
+  --ink-faint: #8a877e;
+  --moss: #2f4a34;
+  --moss-light: #4a6b52;
+  --moss-faint: #d4ddd1;
+  --clay: #c4512d;
+  --clay-soft: #e8a68c;
+  --clay-faint: #f4e0d4;
+  --sky: #6b8fa3;
+  --line: #e0dcd2;
+  --gold: #c89b4a;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+html, body {
+  height: 100%;
+  background: #2a2a27;
+  font-family: 'Geist', -apple-system, sans-serif;
+  color: var(--ink);
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+body {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.phone {
+  width: 390px;
+  height: 844px;
+  max-height: 100vh;
+  background: var(--bg);
+  border-radius: 48px;
+  overflow: hidden;
+  position: relative;
+  box-shadow: 0 40px 80px rgba(0,0,0,0.4), 0 0 0 10px #1a1a17, 0 0 0 11px #333;
+}
+
+@media (max-width: 430px) {
+  body { padding: 0; background: var(--bg); }
+  .phone {
+    width: 100vw;
+    height: 100vh;
+    max-height: 100vh;
+    border-radius: 0;
+    box-shadow: none;
+  }
+}
+
+.status-bar {
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 44px;
+  padding: 0 28px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+  z-index: 100;
+  pointer-events: none;
+}
+
+.status-bar .right {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+}
+
+.status-bar svg { width: 16px; height: 10px; }
+
+.screen {
+  position: absolute;
+  inset: 0;
+  background: var(--bg);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.35s ease;
+  display: flex;
+  flex-direction: column;
+  padding-top: 44px;
+}
+
+.screen.active {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.screen-content {
+  flex: 1;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  position: relative;
+  padding-bottom: 90px;
+}
+
+/* Tab Bar */
+.tab-bar {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 84px;
+  background: rgba(245, 242, 236, 0.92);
+  backdrop-filter: blur(20px);
+  border-top: 1px solid var(--line);
+  display: flex;
+  align-items: flex-start;
+  padding: 10px 20px 0;
+  z-index: 50;
+}
+
+.tab {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 0;
+  cursor: pointer;
+  color: var(--ink-faint);
+  background: none;
+  border: none;
+  font-family: inherit;
+}
+
+.tab svg {
+  width: 24px;
+  height: 24px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.6;
+}
+
+.tab-label {
+  font-size: 10px;
+  font-family: 'Geist Mono', monospace;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-weight: 500;
+}
+
+.tab.active { color: var(--moss); }
+.tab.active svg { stroke-width: 2; }
+
+/* Welcome */
+#welcome {
+  background: linear-gradient(180deg, #f5f2ec 0%, #ebe7dc 100%);
+  padding-bottom: 0;
+}
+
+#welcome .screen-content { padding-bottom: 0; }
+
+#welcome .hero {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 60px 32px 48px;
+  position: relative;
+  height: 100%;
+}
+
+.mark {
+  font-family: 'Fraunces', serif;
+  font-weight: 400;
+  font-size: 22px;
+  letter-spacing: -0.01em;
+  color: var(--moss);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.mark-dot {
+  width: 8px;
+  height: 8px;
+  background: var(--clay);
+  border-radius: 50%;
+}
+
+#welcome h1 {
+  font-family: 'Fraunces', serif;
+  font-weight: 300;
+  font-size: 52px;
+  line-height: 1.02;
+  letter-spacing: -0.03em;
+  color: var(--ink);
+  margin-top: 80px;
+}
+
+#welcome h1 em {
+  font-style: italic;
+  font-weight: 400;
+  color: var(--moss);
+}
+
+#welcome .subtitle {
+  margin-top: 24px;
+  font-size: 17px;
+  line-height: 1.5;
+  color: var(--ink-soft);
+  max-width: 300px;
+}
+
+.welcome-illustration {
+  position: absolute;
+  top: 140px;
+  right: -20px;
+  width: 180px;
+  opacity: 0.85;
+  pointer-events: none;
+}
+
+.cta-primary {
+  background: var(--moss);
+  color: #f5f2ec;
+  border: none;
+  border-radius: 100px;
+  padding: 20px 32px;
+  font-size: 16px;
+  font-weight: 500;
+  font-family: inherit;
+  cursor: pointer;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: transform 0.2s ease, background 0.2s ease;
+}
+
+.cta-primary:active {
+  transform: scale(0.98);
+  background: #253d29;
+}
+
+#welcome .footer-note {
+  margin-top: 24px;
+  font-family: 'Geist Mono', monospace;
+  font-size: 11px;
+  color: var(--ink-faint);
+  text-align: center;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+/* Explore header */
+.header {
+  padding: 16px 24px 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.greeting {
+  font-family: 'Fraunces', serif;
+  font-size: 22px;
+  font-weight: 400;
+  color: var(--ink);
+  letter-spacing: -0.01em;
+}
+
+.greeting-sub {
+  font-family: 'Geist Mono', monospace;
+  font-size: 10px;
+  color: var(--ink-faint);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-top: 4px;
+}
+
+.avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--clay) 0%, var(--clay-soft) 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.map-preview {
+  margin: 16px 24px 0;
+  height: 160px;
+  border-radius: 24px;
+  position: relative;
+  overflow: hidden;
+  background: #e8e3d5;
+  box-shadow: inset 0 0 0 1px rgba(0,0,0,0.04);
+}
+
+.map-preview svg { width: 100%; height: 100%; }
+
+.location-pill {
+  position: absolute;
+  bottom: 14px;
+  left: 14px;
+  background: rgba(255,255,255,0.95);
+  backdrop-filter: blur(10px);
+  border-radius: 100px;
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink);
+  box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+}
+
+.location-dot {
+  width: 8px;
+  height: 8px;
+  background: var(--clay);
+  border-radius: 50%;
+  position: relative;
+}
+
+.location-dot::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  background: var(--clay);
+  opacity: 0.3;
+  animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+  0% { transform: scale(1); opacity: 0.3; }
+  100% { transform: scale(2); opacity: 0; }
+}
+
+.input-section { padding: 32px 24px 0; }
+
+.input-label {
+  font-family: 'Geist Mono', monospace;
+  font-size: 11px;
+  color: var(--ink-faint);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 14px;
+}
+
+.input-question {
+  font-family: 'Fraunces', serif;
+  font-weight: 300;
+  font-size: 32px;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  margin-bottom: 24px;
+}
+
+.input-question em {
+  font-style: italic;
+  color: var(--moss);
+}
+
+.duration-chips {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.chip {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 16px 8px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-family: inherit;
+}
+
+.chip:active { transform: scale(0.96); }
+
+.chip.selected {
+  background: var(--moss);
+  border-color: var(--moss);
+  color: #f5f2ec;
+}
+
+.chip-number {
+  font-family: 'Fraunces', serif;
+  font-size: 24px;
+  font-weight: 400;
+  line-height: 1;
+  display: block;
+}
+
+.chip-unit {
+  font-size: 10px;
+  font-family: 'Geist Mono', monospace;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.7;
+  margin-top: 4px;
+  display: block;
+}
+
+.customize-link {
+  text-align: center;
+  margin-top: 20px;
+  font-size: 13px;
+  color: var(--ink-soft);
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: var(--line);
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+.home-footer { padding: 20px 24px 24px; }
+
+/* Generating */
+.generating-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  padding: 0 40px;
+  text-align: center;
+}
+
+.generating-orb {
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 30%, var(--clay-soft), var(--clay) 60%, var(--moss));
+  position: relative;
+  margin-bottom: 40px;
+  animation: breathe 2s ease-in-out infinite;
+}
+
+.generating-orb::before, .generating-orb::after {
+  content: '';
+  position: absolute;
+  border-radius: 50%;
+  border: 1px solid var(--moss);
+}
+.generating-orb::before {
+  inset: -20px;
+  opacity: 0.2;
+  animation: ripple 2s ease-out infinite;
+}
+.generating-orb::after {
+  inset: -40px;
+  opacity: 0.1;
+  animation: ripple 2s ease-out infinite 0.5s;
+}
+
+@keyframes breathe { 0%,100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+@keyframes ripple { 0% { transform: scale(0.9); opacity: 0.3; } 100% { transform: scale(1.3); opacity: 0; } }
+
+.generating-text {
+  font-family: 'Fraunces', serif;
+  font-weight: 300;
+  font-size: 28px;
+  line-height: 1.2;
+  color: var(--ink);
+  margin-bottom: 12px;
+  letter-spacing: -0.02em;
+}
+
+.generating-step {
+  font-family: 'Geist Mono', monospace;
+  font-size: 12px;
+  color: var(--ink-faint);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  min-height: 18px;
+}
+
+/* Results */
+.back-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.back-btn svg { width: 18px; height: 18px; stroke: var(--ink); }
+
+.results-meta { flex: 1; }
+
+.results-title {
+  font-family: 'Fraunces', serif;
+  font-size: 20px;
+  font-weight: 400;
+  color: var(--ink);
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+
+.results-sub {
+  font-family: 'Geist Mono', monospace;
+  font-size: 11px;
+  color: var(--ink-faint);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  margin-top: 4px;
+}
+
+.route-cards {
+  padding: 8px 24px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.route-card {
+  background: var(--surface);
+  border-radius: 24px;
+  overflow: hidden;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.03), 0 4px 16px rgba(0,0,0,0.03);
+  cursor: pointer;
+  transition: transform 0.2s ease;
+  border: 1px solid transparent;
+}
+
+.route-card:active { transform: scale(0.98); }
+
+.route-map {
+  height: 140px;
+  position: relative;
+  background: #e8e3d5;
+  overflow: hidden;
+}
+
+.route-map svg { width: 100%; height: 100%; }
+
+.route-badge {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  background: rgba(255,255,255,0.95);
+  backdrop-filter: blur(10px);
+  padding: 6px 10px;
+  border-radius: 8px;
+  font-family: 'Geist Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.route-badge.new { background: var(--clay); color: white; }
+.route-badge.done { background: var(--moss); color: white; }
+
+.route-info { padding: 18px 20px 20px; }
+
+.route-curator {
+  font-family: 'Geist Mono', monospace;
+  font-size: 10px;
+  color: var(--moss);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+  font-weight: 500;
+}
+
+.route-name {
+  font-family: 'Fraunces', serif;
+  font-size: 19px;
+  font-weight: 500;
+  color: var(--ink);
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+  margin-bottom: 8px;
+}
+
+.route-desc {
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--ink-soft);
+  margin-bottom: 16px;
+}
+
+.route-stats {
+  display: flex;
+  gap: 20px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.stat { display: flex; flex-direction: column; }
+
+.stat-label {
+  font-family: 'Geist Mono', monospace;
+  font-size: 10px;
+  color: var(--ink-faint);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  margin-bottom: 2px;
+}
+
+.stat-value {
+  font-family: 'Fraunces', serif;
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+/* Detail */
+#detail .screen-content { padding-bottom: 24px; }
+
+.detail-map {
+  height: 300px;
+  position: relative;
+  background: #e8e3d5;
+  overflow: hidden;
+}
+
+.detail-map svg { width: 100%; height: 100%; }
+
+#detail .back-btn {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  z-index: 10;
+  background: rgba(255,255,255,0.95);
+  backdrop-filter: blur(10px);
+}
+
+.detail-content {
+  padding: 24px;
+  background: var(--bg);
+  border-radius: 28px 28px 0 0;
+  margin-top: -28px;
+  position: relative;
+  flex: 1;
+}
+
+.detail-badge {
+  font-family: 'Geist Mono', monospace;
+  font-size: 10px;
+  color: var(--clay);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  margin-bottom: 10px;
+  font-weight: 500;
+}
+
+.detail-curator {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+  padding: 12px 14px;
+  background: var(--moss-faint);
+  border-radius: 14px;
+}
+
+.curator-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--moss);
+  color: #f5f2ec;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Fraunces', serif;
+  font-size: 14px;
+  font-weight: 500;
+  flex-shrink: 0;
+}
+
+.curator-info { flex: 1; min-width: 0; }
+
+.curator-name {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink);
+  line-height: 1.2;
+}
+
+.curator-role {
+  font-family: 'Geist Mono', monospace;
+  font-size: 9px;
+  color: var(--moss);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-top: 2px;
+}
+
+.detail-name {
+  font-family: 'Fraunces', serif;
+  font-size: 28px;
+  font-weight: 400;
+  color: var(--ink);
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  margin-bottom: 12px;
+}
+
+.detail-desc {
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--ink-soft);
+  margin-bottom: 24px;
+}
+
+.detail-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.detail-stat {
+  background: var(--surface);
+  border-radius: 16px;
+  padding: 14px 12px;
+  text-align: center;
+}
+
+.detail-stat-value {
+  font-family: 'Fraunces', serif;
+  font-size: 22px;
+  font-weight: 500;
+  color: var(--ink);
+  line-height: 1;
+  margin-bottom: 4px;
+}
+
+.detail-stat-label {
+  font-family: 'Geist Mono', monospace;
+  font-size: 9px;
+  color: var(--ink-faint);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.detail-highlights {
+  background: var(--surface);
+  border-radius: 20px;
+  padding: 20px;
+  margin-bottom: 24px;
+}
+
+.detail-highlights-title {
+  font-family: 'Geist Mono', monospace;
+  font-size: 11px;
+  color: var(--ink-faint);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 14px;
+}
+
+.highlight-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 8px 0;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--ink-soft);
+}
+
+.highlight-icon {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.start-bar {
+  padding: 16px 0 0;
+  display: flex;
+  gap: 12px;
+}
+
+.save-btn {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.start-btn {
+  flex: 1;
+  background: var(--clay);
+  color: white;
+  border: none;
+  border-radius: 100px;
+  padding: 18px;
+  font-size: 16px;
+  font-weight: 500;
+  font-family: inherit;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  box-shadow: 0 8px 20px rgba(196, 81, 45, 0.3);
+}
+
+.start-btn:active { transform: scale(0.98); }
+
+/* Running */
+#running {
+  background: #1a1a17;
+  color: #f5f2ec;
+}
+
+#running .status-bar { color: #f5f2ec; }
+#running .screen-content { padding-bottom: 0; }
+
+.running-inner {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 24px;
+  position: relative;
+  height: 100%;
+}
+
+.running-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 60px;
+}
+
+.running-pill {
+  font-family: 'Geist Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #a8a59a;
+  background: rgba(255,255,255,0.05);
+  padding: 8px 14px;
+  border-radius: 100px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.live-dot {
+  width: 6px;
+  height: 6px;
+  background: var(--clay);
+  border-radius: 50%;
+  animation: livePulse 1.5s infinite;
+}
+
+@keyframes livePulse { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
+
+.running-close {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.08);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.running-close svg { width: 16px; height: 16px; stroke: #f5f2ec; }
+
+.time-display { text-align: center; margin-bottom: 50px; }
+
+.time-label {
+  font-family: 'Geist Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #8a877e;
+  margin-bottom: 12px;
+}
+
+.time-value {
+  font-family: 'Fraunces', serif;
+  font-weight: 300;
+  font-size: 76px;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: #f5f2ec;
+  font-variant-numeric: tabular-nums;
+}
+
+.running-metrics {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-bottom: 40px;
+}
+
+.metric {
+  text-align: center;
+  padding: 20px;
+  background: rgba(255,255,255,0.04);
+  border-radius: 20px;
+  border: 1px solid rgba(255,255,255,0.06);
+}
+
+.metric-value {
+  font-family: 'Fraunces', serif;
+  font-size: 32px;
+  font-weight: 400;
+  color: #f5f2ec;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  margin-bottom: 6px;
+  font-variant-numeric: tabular-nums;
+}
+
+.metric-label {
+  font-family: 'Geist Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #8a877e;
+}
+
+.running-map-mini {
+  flex: 1;
+  background: rgba(255,255,255,0.03);
+  border-radius: 24px;
+  overflow: hidden;
+  position: relative;
+  margin-bottom: 20px;
+  min-height: 140px;
+}
+
+.running-map-mini svg { width: 100%; height: 100%; }
+
+.running-controls {
+  display: flex;
+  justify-content: center;
+  gap: 20px;
+  padding-bottom: 24px;
+}
+
+.ctrl {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  border: none;
+  font-family: inherit;
+}
+
+.ctrl-pause {
+  background: #f5f2ec;
+  color: #1a1a17;
+  width: 80px;
+  height: 80px;
+}
+
+.ctrl-pause svg { width: 28px; height: 28px; }
+
+.ctrl-secondary {
+  background: rgba(255,255,255,0.08);
+  color: #f5f2ec;
+}
+
+.ctrl-secondary svg { width: 22px; height: 22px; stroke: #f5f2ec; }
+
+/* Completion */
+#complete {
+  background: linear-gradient(180deg, #f5f2ec 0%, #ede8db 100%);
+}
+#complete .screen-content { padding-bottom: 24px; }
+
+.complete-inner {
+  padding: 40px 28px 24px;
+  text-align: center;
+}
+
+.complete-badge {
+  width: 110px;
+  height: 110px;
+  margin: 0 auto 28px;
+  position: relative;
+  animation: badgeIn 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes badgeIn {
+  0% { transform: scale(0) rotate(-180deg); opacity: 0; }
+  100% { transform: scale(1) rotate(0); opacity: 1; }
+}
+
+.complete-title {
+  font-family: 'Fraunces', serif;
+  font-weight: 300;
+  font-size: 32px;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  margin-bottom: 10px;
+}
+
+.complete-title em { font-style: italic; color: var(--moss); font-weight: 400; }
+
+.complete-route {
+  font-family: 'Fraunces', serif;
+  font-size: 17px;
+  color: var(--ink-soft);
+  font-style: italic;
+  margin-bottom: 28px;
+}
+
+.complete-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 28px;
+}
+
+.complete-stat {
+  background: var(--surface);
+  border-radius: 16px;
+  padding: 14px 8px;
+}
+
+.complete-stat-value {
+  font-family: 'Fraunces', serif;
+  font-size: 22px;
+  font-weight: 500;
+  color: var(--ink);
+  line-height: 1;
+  margin-bottom: 4px;
+}
+
+.complete-stat-label {
+  font-family: 'Geist Mono', monospace;
+  font-size: 9px;
+  color: var(--ink-faint);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.complete-progress {
+  background: var(--surface);
+  border-radius: 20px;
+  padding: 20px;
+  margin-bottom: 20px;
+  text-align: left;
+}
+
+.progress-label {
+  font-family: 'Geist Mono', monospace;
+  font-size: 10px;
+  color: var(--moss);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 10px;
+  font-weight: 500;
+}
+
+.progress-text {
+  font-family: 'Fraunces', serif;
+  font-size: 17px;
+  color: var(--ink);
+  line-height: 1.35;
+  margin-bottom: 14px;
+}
+
+.progress-text strong { font-weight: 500; color: var(--moss); }
+
+.progress-bar {
+  height: 6px;
+  background: var(--line);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  width: 28%;
+  background: var(--moss);
+  border-radius: 3px;
+  animation: fillProgress 1.2s ease-out 0.3s both;
+  transform-origin: left;
+}
+
+@keyframes fillProgress {
+  0% { transform: scaleX(0.85); }
+  100% { transform: scaleX(1); }
+}
+
+.complete-reflect {
+  font-size: 13px;
+  color: var(--ink-faint);
+  margin-bottom: 20px;
+  font-style: italic;
+}
+
+/* Passport */
+.passport-hero { padding: 8px 24px 24px; }
+
+.passport-label {
+  font-family: 'Geist Mono', monospace;
+  font-size: 11px;
+  color: var(--ink-faint);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 12px;
+}
+
+.passport-title {
+  font-family: 'Fraunces', serif;
+  font-weight: 300;
+  font-size: 40px;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: var(--ink);
+  margin-bottom: 20px;
+}
+
+.passport-title em {
+  font-style: italic;
+  color: var(--moss);
+}
+
+.passport-stats-row {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  margin-bottom: 20px;
+}
+
+.big-stat {
+  font-family: 'Fraunces', serif;
+  font-size: 48px;
+  font-weight: 500;
+  color: var(--moss);
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.big-stat-sub {
+  font-size: 15px;
+  color: var(--ink-soft);
+  line-height: 1.35;
+}
+
+.big-stat-sub strong {
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.passport-map {
+  margin: 0 24px 28px;
+  border-radius: 24px;
+  height: 260px;
+  position: relative;
+  background: linear-gradient(180deg, #ede8db 0%, #e0d9c6 100%);
+  overflow: hidden;
+  box-shadow: inset 0 0 0 1px rgba(0,0,0,0.04);
+}
+
+.passport-map svg { width: 100%; height: 100%; }
+
+.passport-map-overlay {
+  position: absolute;
+  bottom: 14px;
+  left: 14px;
+  right: 14px;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(10px);
+  border-radius: 12px;
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+}
+
+.map-overlay-legend {
+  display: flex;
+  gap: 14px;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: 'Geist Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.legend-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+.legend-dot.done { background: var(--moss); }
+.legend-dot.open {
+  background: transparent;
+  border: 1.5px solid var(--ink-faint);
+}
+
+.section-label {
+  font-family: 'Geist Mono', monospace;
+  font-size: 11px;
+  color: var(--ink-faint);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 0 24px;
+  margin-bottom: 14px;
+}
+
+.neighborhood-cards {
+  padding: 0 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 28px;
+}
+
+.neighborhood-card {
+  background: var(--surface);
+  border-radius: 18px;
+  padding: 18px 18px 16px;
+  cursor: pointer;
+  transition: transform 0.15s ease;
+  position: relative;
+  overflow: hidden;
+}
+
+.neighborhood-card:active { transform: scale(0.99); }
+
+.neighborhood-card.complete {
+  background: var(--moss-faint);
+  border: 1px solid rgba(47, 74, 52, 0.2);
+}
+
+.neighborhood-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 10px;
+}
+
+.neighborhood-name {
+  font-family: 'Fraunces', serif;
+  font-size: 18px;
+  font-weight: 500;
+  color: var(--ink);
+  letter-spacing: -0.01em;
+}
+
+.neighborhood-count {
+  font-family: 'Geist Mono', monospace;
+  font-size: 11px;
+  color: var(--ink-faint);
+  letter-spacing: 0.05em;
+}
+
+.neighborhood-count strong {
+  color: var(--moss);
+  font-weight: 500;
+}
+
+.neighborhood-complete-badge {
+  font-family: 'Geist Mono', monospace;
+  font-size: 10px;
+  color: var(--moss);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.neighborhood-bar {
+  height: 4px;
+  background: var(--line);
+  border-radius: 2px;
+  overflow: hidden;
+  margin-bottom: 10px;
+}
+
+.neighborhood-fill {
+  height: 100%;
+  background: var(--moss);
+  border-radius: 2px;
+  transition: width 0.4s ease;
+}
+
+.neighborhood-routes {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.route-pip {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.route-pip.done { background: var(--moss); }
+
+.route-pip.open {
+  background: transparent;
+  border: 1.5px solid var(--ink-faint);
+  opacity: 0.5;
+}
+
+.collected-section {
+  padding: 0 24px;
+  margin-bottom: 24px;
+}
+
+.collected-list {
+  background: var(--surface);
+  border-radius: 20px;
+  overflow: hidden;
+}
+
+.collected-item {
+  padding: 16px 18px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  border-bottom: 1px solid var(--line);
+  cursor: pointer;
+}
+
+.collected-item:last-child { border-bottom: none; }
+.collected-item:active { background: var(--bg); }
+
+.collected-stamp {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--moss);
+  color: #f5f2ec;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  position: relative;
+}
+
+.collected-stamp svg { width: 18px; height: 18px; }
+
+.collected-info { flex: 1; min-width: 0; }
+
+.collected-name {
+  font-family: 'Fraunces', serif;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--ink);
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+  margin-bottom: 3px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.collected-meta {
+  font-family: 'Geist Mono', monospace;
+  font-size: 10px;
+  color: var(--ink-faint);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.collected-date {
+  font-family: 'Geist Mono', monospace;
+  font-size: 10px;
+  color: var(--ink-faint);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  flex-shrink: 0;
+}
+
+/* You */
+.you-profile {
+  padding: 32px 24px 24px;
+  text-align: center;
+}
+
+.you-avatar {
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--clay) 0%, var(--clay-soft) 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-family: 'Fraunces', serif;
+  font-size: 32px;
+  font-weight: 400;
+  margin: 0 auto 14px;
+}
+
+.you-name {
+  font-family: 'Fraunces', serif;
+  font-size: 22px;
+  font-weight: 500;
+  color: var(--ink);
+  letter-spacing: -0.01em;
+  margin-bottom: 4px;
+}
+
+.you-city {
+  font-family: 'Geist Mono', monospace;
+  font-size: 11px;
+  color: var(--ink-faint);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.you-stats-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 10px;
+  padding: 0 24px;
+  margin-bottom: 28px;
+}
+
+.you-stat {
+  background: var(--surface);
+  border-radius: 16px;
+  padding: 16px 10px;
+  text-align: center;
+}
+
+.you-stat-value {
+  font-family: 'Fraunces', serif;
+  font-size: 24px;
+  font-weight: 500;
+  color: var(--moss);
+  line-height: 1;
+  margin-bottom: 4px;
+}
+
+.you-stat-label {
+  font-family: 'Geist Mono', monospace;
+  font-size: 9px;
+  color: var(--ink-faint);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.run-history { padding: 0 24px; }
+
+.history-list {
+  background: var(--surface);
+  border-radius: 20px;
+  overflow: hidden;
+  margin-bottom: 20px;
+}
+
+.history-item {
+  padding: 14px 18px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+.history-item:last-child { border-bottom: none; }
+
+.history-date {
+  width: 44px;
+  flex-shrink: 0;
+  text-align: center;
+}
+
+.history-day {
+  font-family: 'Fraunces', serif;
+  font-size: 18px;
+  font-weight: 500;
+  color: var(--ink);
+  line-height: 1;
+}
+
+.history-month {
+  font-family: 'Geist Mono', monospace;
+  font-size: 9px;
+  color: var(--ink-faint);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-top: 2px;
+}
+
+.history-info { flex: 1; min-width: 0; }
+
+.history-name {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink);
+  letter-spacing: -0.005em;
+  line-height: 1.25;
+  margin-bottom: 3px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.history-meta {
+  font-family: 'Geist Mono', monospace;
+  font-size: 10px;
+  color: var(--ink-faint);
+  letter-spacing: 0.05em;
+}
+
+.you-footer-note {
+  padding: 8px 24px 24px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--ink-faint);
+  font-style: italic;
+}
+
+.home-indicator {
+  position: absolute;
+  bottom: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 134px;
+  height: 5px;
+  background: var(--ink);
+  border-radius: 3px;
+  opacity: 0.3;
+  z-index: 100;
+  pointer-events: none;
+}
+
+#running .home-indicator, #welcome .home-indicator { background: #f5f2ec; opacity: 0.3; }
+
+.reset-banner {
+  position: fixed;
+  top: 10px;
+  right: 10px;
+  background: rgba(0,0,0,0.7);
+  color: white;
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-family: 'Geist Mono', monospace;
+  font-size: 10px;
+  cursor: pointer;
+  z-index: 1000;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.reset-banner:hover { background: rgba(0,0,0,0.9); }
+
+</style>
+</head>
+<body>
+
+<div class="reset-banner" onclick="goTo('welcome')">↺ Reset</div>
+
+<div class="phone">
+
+  <div class="status-bar">
+    <span>7:42</span>
+    <div class="right">
+      <svg viewBox="0 0 18 12" fill="currentColor"><rect x="0" y="8" width="3" height="4" rx="0.5"/><rect x="4" y="6" width="3" height="6" rx="0.5"/><rect x="8" y="3" width="3" height="9" rx="0.5"/><rect x="12" y="0" width="3" height="12" rx="0.5"/></svg>
+      <svg viewBox="0 0 16 10" fill="currentColor"><path d="M8 2a6 6 0 0 1 4.24 1.76l-1.06 1.06a4.5 4.5 0 0 0-6.36 0L3.76 3.76A6 6 0 0 1 8 2zm0 3a3 3 0 0 1 2.12.88l-1.06 1.06a1.5 1.5 0 0 0-2.12 0L5.88 5.88A3 3 0 0 1 8 5zm0 3a1 1 0 1 1 0 2 1 1 0 0 1 0-2z"/></svg>
+      <svg viewBox="0 0 26 12" fill="none" stroke="currentColor"><rect x="0.5" y="0.5" width="22" height="11" rx="2.5"/><rect x="2" y="2" width="17" height="8" rx="1" fill="currentColor"/><rect x="23" y="4" width="2" height="4" rx="0.5" fill="currentColor"/></svg>
+    </div>
+  </div>
+
+  <!-- WELCOME -->
+  <div class="screen active" id="welcome">
+    <div class="hero">
+      <div class="mark"><span class="mark-dot"></span>Amble</div>
+
+      <svg class="welcome-illustration" viewBox="0 0 200 200" fill="none">
+        <path d="M20,100 Q40,40 80,60 T140,80 Q170,90 180,130 Q175,170 130,175 Q90,180 70,150 Q50,120 40,140" stroke="#2f4a34" stroke-width="2.5" stroke-linecap="round" fill="none" opacity="0.6" stroke-dasharray="2 4"/>
+        <circle cx="20" cy="100" r="5" fill="#c4512d"/>
+        <circle cx="40" cy="140" r="4" fill="#2f4a34"/>
+        <circle cx="120" cy="100" r="60" stroke="#2f4a34" stroke-width="1" opacity="0.1" fill="none"/>
+        <circle cx="120" cy="100" r="45" stroke="#2f4a34" stroke-width="1" opacity="0.15" fill="none"/>
+        <circle cx="120" cy="100" r="30" stroke="#2f4a34" stroke-width="1" opacity="0.2" fill="none"/>
+      </svg>
+
+      <div>
+        <h1>Know your<br/>city by <em>foot</em>.</h1>
+        <p class="subtitle">Routes hand-picked by local runners. No leaderboards. No pressure. Just good runs, ready when you are.</p>
+      </div>
+
+      <div>
+        <button class="cta-primary" onclick="goTo('explore')">
+          Start exploring
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 8h8M9 5l3 3-3 3"/></svg>
+        </button>
+        <div class="footer-note">Portland · Curated beta</div>
+      </div>
+    </div>
+    <div class="home-indicator"></div>
+  </div>
+
+  <!-- EXPLORE -->
+  <div class="screen" id="explore">
+    <div class="screen-content">
+      <div class="header">
+        <div>
+          <div class="greeting">Morning, Fran.</div>
+          <div class="greeting-sub">NW 23rd & Kearney</div>
+        </div>
+        <div class="avatar">F</div>
+      </div>
+
+      <div class="map-preview">
+        <svg viewBox="0 0 400 200" preserveAspectRatio="xMidYMid slice">
+          <defs>
+            <linearGradient id="mapBg" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#e8e3d5"/>
+              <stop offset="100%" stop-color="#dcd6c4"/>
+            </linearGradient>
+          </defs>
+          <rect width="400" height="200" fill="url(#mapBg)"/>
+          <path d="M0,80 Q100,90 200,75 T400,85 L400,130 Q300,140 200,125 T0,135 Z" fill="#a8c4d1" opacity="0.6"/>
+          <g stroke="#c9c0a8" stroke-width="1" opacity="0.7">
+            <line x1="0" y1="40" x2="400" y2="40"/><line x1="0" y1="160" x2="400" y2="160"/>
+            <line x1="60" y1="0" x2="60" y2="200"/><line x1="140" y1="0" x2="140" y2="200"/>
+            <line x1="260" y1="0" x2="260" y2="200"/><line x1="340" y1="0" x2="340" y2="200"/>
+          </g>
+          <g stroke="#c9c0a8" stroke-width="0.5" opacity="0.4">
+            <line x1="0" y1="20" x2="400" y2="20"/><line x1="0" y1="60" x2="400" y2="60"/>
+            <line x1="0" y1="180" x2="400" y2="180"/><line x1="100" y1="0" x2="100" y2="200"/>
+            <line x1="200" y1="0" x2="200" y2="200"/><line x1="300" y1="0" x2="300" y2="200"/>
+          </g>
+          <rect x="70" y="140" width="60" height="18" rx="3" fill="#9bb19a" opacity="0.5"/>
+          <rect x="270" y="40" width="50" height="20" rx="3" fill="#9bb19a" opacity="0.5"/>
+          <circle cx="200" cy="100" r="16" fill="#c4512d" opacity="0.15"/>
+          <circle cx="200" cy="100" r="9" fill="#c4512d" opacity="0.3"/>
+          <circle cx="200" cy="100" r="5" fill="#c4512d"/>
+          <circle cx="200" cy="100" r="2" fill="white"/>
+        </svg>
+        <div class="location-pill">
+          <span class="location-dot"></span>
+          NW 23rd & Kearney
+        </div>
+      </div>
+
+      <div class="input-section">
+        <div class="input-label">Today's amble</div>
+        <div class="input-question">How <em>long</em> do you have?</div>
+
+        <div class="duration-chips">
+          <button class="chip" onclick="selectChip(this)"><span class="chip-number">20</span><span class="chip-unit">min</span></button>
+          <button class="chip selected" onclick="selectChip(this)"><span class="chip-number">30</span><span class="chip-unit">min</span></button>
+          <button class="chip" onclick="selectChip(this)"><span class="chip-number">45</span><span class="chip-unit">min</span></button>
+          <button class="chip" onclick="selectChip(this)"><span class="chip-number">60</span><span class="chip-unit">min</span></button>
+        </div>
+
+        <div class="customize-link">Customize further</div>
+      </div>
+
+      <div class="home-footer">
+        <button class="cta-primary" onclick="goTo('generating'); setTimeout(() => goTo('results'), 2400);">
+          Find me a route
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 8h8M9 5l3 3-3 3"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="tab-bar"></div>
+    <div class="home-indicator"></div>
+  </div>
+
+  <!-- GENERATING -->
+  <div class="screen" id="generating">
+    <div class="generating-inner">
+      <div class="generating-orb"></div>
+      <div class="generating-text">Looking for<br/>nearby routes…</div>
+      <div class="generating-step" id="genStep">Finding your curators</div>
+    </div>
+    <div class="home-indicator"></div>
+  </div>
+
+  <!-- RESULTS -->
+  <div class="screen" id="results">
+    <div class="screen-content">
+      <div class="header">
+        <div class="back-btn" onclick="goTo('explore')">
+          <svg viewBox="0 0 18 18" fill="none" stroke-width="2" stroke-linecap="round"><path d="M11 4L5 9l6 5"/></svg>
+        </div>
+        <div class="results-meta">
+          <div class="results-title">3 routes for 30 min</div>
+          <div class="results-sub">Curated near you</div>
+        </div>
+      </div>
+
+      <div class="route-cards">
+
+        <div class="route-card" onclick="goTo('detail')">
+          <div class="route-map">
+            <svg viewBox="0 0 400 140" preserveAspectRatio="xMidYMid slice">
+              <rect width="400" height="140" fill="#e8e3d5"/>
+              <path d="M0,50 Q100,60 200,45 T400,55 L400,90 Q300,100 200,85 T0,95 Z" fill="#a8c4d1" opacity="0.6"/>
+              <g stroke="#c9c0a8" stroke-width="0.8" opacity="0.5">
+                <line x1="0" y1="25" x2="400" y2="25"/><line x1="0" y1="115" x2="400" y2="115"/>
+                <line x1="80" y1="0" x2="80" y2="140"/><line x1="180" y1="0" x2="180" y2="140"/>
+                <line x1="280" y1="0" x2="280" y2="140"/>
+              </g>
+              <rect x="230" y="95" width="80" height="25" rx="3" fill="#9bb19a" opacity="0.5"/>
+              <path d="M150,70 L150,30 L280,30 L300,70 L280,110 L180,110 Z" stroke="#c4512d" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="150" cy="70" r="5" fill="#c4512d"/>
+              <circle cx="150" cy="70" r="2" fill="white"/>
+            </svg>
+            <div class="route-badge new">New for you</div>
+          </div>
+          <div class="route-info">
+            <div class="route-curator">◆ Curated by Maya R.</div>
+            <div class="route-name">The Pearl to Fields Park Loop</div>
+            <div class="route-desc">Flat streets through the gallery district, a quick turn through Fields Park, back past Powell's. A good "wake up" route — mostly quiet until you hit 10th.</div>
+            <div class="route-stats">
+              <div class="stat"><div class="stat-label">Distance</div><div class="stat-value">3.2 mi</div></div>
+              <div class="stat"><div class="stat-label">Elevation</div><div class="stat-value">42 ft</div></div>
+              <div class="stat"><div class="stat-label">Surface</div><div class="stat-value">Paved</div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="route-card" onclick="goTo('detail')">
+          <div class="route-map">
+            <svg viewBox="0 0 400 140" preserveAspectRatio="xMidYMid slice">
+              <rect width="400" height="140" fill="#e8e3d5"/>
+              <path d="M260,0 Q270,60 300,80 T340,140" stroke="#a8c4d1" stroke-width="18" opacity="0.6" fill="none"/>
+              <g stroke="#c9c0a8" stroke-width="0.8" opacity="0.5">
+                <line x1="0" y1="40" x2="400" y2="40"/><line x1="0" y1="100" x2="400" y2="100"/>
+                <line x1="60" y1="0" x2="60" y2="140"/><line x1="160" y1="0" x2="160" y2="140"/>
+              </g>
+              <rect x="20" y="10" width="220" height="100" rx="4" fill="#9bb19a" opacity="0.4"/>
+              <path d="M100,80 Q70,70 60,50 Q70,25 120,20 Q180,15 210,40 Q230,70 200,95 Q160,115 120,100 Z" stroke="#c4512d" stroke-width="3" fill="none" stroke-linecap="round"/>
+              <circle cx="100" cy="80" r="5" fill="#c4512d"/>
+              <circle cx="100" cy="80" r="2" fill="white"/>
+            </svg>
+            <div class="route-badge">Local favorite</div>
+          </div>
+          <div class="route-info">
+            <div class="route-curator">◆ Curated by James T.</div>
+            <div class="route-name">Lower Macleay — Forest Park Edge</div>
+            <div class="route-desc">The paved lower section out to the Witch's Castle trailhead and back. Shade, steady gentle climb, runners everywhere on weekdays.</div>
+            <div class="route-stats">
+              <div class="stat"><div class="stat-label">Distance</div><div class="stat-value">3.4 mi</div></div>
+              <div class="stat"><div class="stat-label">Elevation</div><div class="stat-value">180 ft</div></div>
+              <div class="stat"><div class="stat-label">Surface</div><div class="stat-value">Paved</div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="route-card" onclick="goTo('detail')">
+          <div class="route-map">
+            <svg viewBox="0 0 400 140" preserveAspectRatio="xMidYMid slice">
+              <rect width="400" height="140" fill="#e8e3d5"/>
+              <path d="M160,0 L160,140" stroke="#a8c4d1" stroke-width="50" opacity="0.6"/>
+              <g stroke="#c9c0a8" stroke-width="0.8" opacity="0.5">
+                <line x1="0" y1="40" x2="400" y2="40"/><line x1="0" y1="100" x2="400" y2="100"/>
+                <line x1="240" y1="0" x2="240" y2="140"/><line x1="320" y1="0" x2="320" y2="140"/>
+              </g>
+              <path d="M140,30 L140,110 M145,30 L145,110" stroke="#c4512d" stroke-width="3" fill="none" stroke-linecap="round"/>
+              <circle cx="142" cy="70" r="5" fill="#c4512d"/>
+              <circle cx="142" cy="70" r="2" fill="white"/>
+              <circle cx="140" cy="30" r="3" fill="#2f4a34"/>
+              <circle cx="145" cy="110" r="3" fill="#2f4a34"/>
+            </svg>
+            <div class="route-badge done">You've run this</div>
+          </div>
+          <div class="route-info">
+            <div class="route-curator">◆ Curated by Maya R.</div>
+            <div class="route-name">Willamette Waterfront Out-and-Back</div>
+            <div class="route-desc">Straight shot down to the river, south along the esplanade past the Steel Bridge, turnaround at the marina. Flat, open, great at sunrise.</div>
+            <div class="route-stats">
+              <div class="stat"><div class="stat-label">Distance</div><div class="stat-value">3.1 mi</div></div>
+              <div class="stat"><div class="stat-label">Elevation</div><div class="stat-value">28 ft</div></div>
+              <div class="stat"><div class="stat-label">Surface</div><div class="stat-value">Paved</div></div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+    <div class="tab-bar"></div>
+    <div class="home-indicator"></div>
+  </div>
+
+  <!-- DETAIL -->
+  <div class="screen" id="detail">
+    <div class="screen-content">
+      <div class="detail-map">
+        <div class="back-btn" onclick="goTo('results')">
+          <svg viewBox="0 0 18 18" fill="none" stroke-width="2" stroke-linecap="round" stroke="#1a1a17"><path d="M11 4L5 9l6 5"/></svg>
+        </div>
+        <svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice">
+          <defs>
+            <linearGradient id="mapBg2" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#ede8db"/>
+              <stop offset="100%" stop-color="#dcd6c4"/>
+            </linearGradient>
+          </defs>
+          <rect width="400" height="300" fill="url(#mapBg2)"/>
+          <path d="M0,120 Q100,135 200,115 T400,130 L400,180 Q300,195 200,175 T0,190 Z" fill="#a8c4d1" opacity="0.6"/>
+          <g stroke="#c9c0a8" stroke-width="1" opacity="0.6">
+            <line x1="0" y1="50" x2="400" y2="50"/><line x1="0" y1="240" x2="400" y2="240"/>
+            <line x1="0" y1="85" x2="400" y2="85"/><line x1="0" y1="215" x2="400" y2="215"/>
+            <line x1="60" y1="0" x2="60" y2="300"/><line x1="140" y1="0" x2="140" y2="300"/>
+            <line x1="260" y1="0" x2="260" y2="300"/><line x1="340" y1="0" x2="340" y2="300"/>
+          </g>
+          <rect x="230" y="210" width="100" height="40" rx="4" fill="#9bb19a" opacity="0.5"/>
+          <rect x="50" y="30" width="50" height="30" rx="4" fill="#9bb19a" opacity="0.5"/>
+          <path d="M140,150 L140,85 L260,85 L290,150 L260,215 L180,215 L140,150 Z" stroke="#c4512d" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+          <polygon points="195,80 205,85 195,90" fill="#c4512d"/>
+          <polygon points="285,145 278,157 270,145" fill="#c4512d"/>
+          <circle cx="140" cy="150" r="18" fill="#c4512d" opacity="0.2"/>
+          <circle cx="140" cy="150" r="10" fill="#c4512d"/>
+          <circle cx="140" cy="150" r="4" fill="white"/>
+          <circle cx="260" cy="85" r="5" fill="#2f4a34"/>
+          <circle cx="290" cy="150" r="5" fill="#2f4a34"/>
+          <circle cx="180" cy="215" r="5" fill="#2f4a34"/>
+        </svg>
+      </div>
+
+      <div class="detail-content">
+        <div class="detail-badge">New in your passport</div>
+
+        <div class="detail-curator">
+          <div class="curator-avatar">M</div>
+          <div class="curator-info">
+            <div class="curator-name">Maya R.</div>
+            <div class="curator-role">Pearl District · 47 routes curated</div>
+          </div>
+        </div>
+
+        <div class="detail-name">The Pearl to Fields Park Loop</div>
+        <div class="detail-desc">Flat streets through the gallery district, a quick turn through Fields Park along the waterfront, and back past Powell's. A good "wake up" route — mostly quiet until you hit 10th.</div>
+
+        <div class="detail-stats">
+          <div class="detail-stat"><div class="detail-stat-value">3.2</div><div class="detail-stat-label">Miles</div></div>
+          <div class="detail-stat"><div class="detail-stat-value">32</div><div class="detail-stat-label">Min · easy</div></div>
+          <div class="detail-stat"><div class="detail-stat-value">42<span style="font-size:14px;">ft</span></div><div class="detail-stat-label">Elevation</div></div>
+        </div>
+
+        <div class="detail-highlights">
+          <div class="detail-highlights-title">What you'll see</div>
+          <div class="highlight-item">
+            <svg class="highlight-icon" viewBox="0 0 20 20" fill="none" stroke="#4a6b52" stroke-width="1.5"><circle cx="10" cy="10" r="8"/><path d="M10 4v6l4 2"/></svg>
+            <div>Powell's City of Books at mile 0.4 — if you need a reason to stop</div>
+          </div>
+          <div class="highlight-item">
+            <svg class="highlight-icon" viewBox="0 0 20 20" fill="none" stroke="#4a6b52" stroke-width="1.5"><path d="M3 17l4-4 4 4 5-5 4 4"/><path d="M3 17h14"/></svg>
+            <div>Fields Park turnaround with full river view</div>
+          </div>
+          <div class="highlight-item">
+            <svg class="highlight-icon" viewBox="0 0 20 20" fill="none" stroke="#4a6b52" stroke-width="1.5"><path d="M6 3v6a4 4 0 0 0 8 0V3"/><path d="M6 3h8M8 17h4"/></svg>
+            <div>Barista Coffee & Nossa Familia both at the finish</div>
+          </div>
+        </div>
+
+        <div class="start-bar">
+          <div class="save-btn">
+            <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="#1a1a17" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4v15l6-4 6 4V4z"/></svg>
+          </div>
+          <button class="start-btn" onclick="goTo('running')">
+            Start amble
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M4 3l9 5-9 5z"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+    <div class="home-indicator"></div>
+  </div>
+
+  <!-- RUNNING -->
+  <div class="screen" id="running">
+    <div class="running-inner">
+      <div class="running-top">
+        <div class="running-pill">
+          <span class="live-dot"></span>
+          Pearl Loop · Active
+        </div>
+        <div class="running-close" onclick="goTo('complete')">
+          <svg viewBox="0 0 16 16" fill="none" stroke-width="2" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg>
+        </div>
+      </div>
+
+      <div class="time-display">
+        <div class="time-label">Elapsed</div>
+        <div class="time-value" id="liveTime">00:00</div>
+      </div>
+
+      <div class="running-metrics">
+        <div class="metric">
+          <div class="metric-value" id="liveDist">0.00</div>
+          <div class="metric-label">Miles</div>
+        </div>
+        <div class="metric">
+          <div class="metric-value">—:—</div>
+          <div class="metric-label">Pace / mi</div>
+        </div>
+      </div>
+
+      <div class="running-map-mini">
+        <svg viewBox="0 0 400 200" preserveAspectRatio="xMidYMid slice">
+          <rect width="400" height="200" fill="#1a1a17"/>
+          <g stroke="#3a3a36" stroke-width="0.8">
+            <line x1="0" y1="60" x2="400" y2="60"/><line x1="0" y1="140" x2="400" y2="140"/>
+            <line x1="120" y1="0" x2="120" y2="200"/><line x1="280" y1="0" x2="280" y2="200"/>
+          </g>
+          <path d="M160,120 L160,50 L280,50 L310,120 L280,170 L190,170 L160,120 Z" stroke="#c4512d" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity="0.5"/>
+          <circle cx="160" cy="120" r="14" fill="#c4512d" opacity="0.2"/>
+          <circle cx="160" cy="120" r="7" fill="#c4512d"/>
+          <circle cx="160" cy="120" r="3" fill="white"/>
+        </svg>
+      </div>
+
+      <div class="running-controls">
+        <button class="ctrl ctrl-secondary">
+          <svg viewBox="0 0 22 22" fill="none" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><path d="M11 6v5l3 2"/></svg>
+        </button>
+        <button class="ctrl ctrl-pause" onclick="goTo('complete')">
+          <svg viewBox="0 0 28 28" fill="currentColor"><rect x="7" y="5" width="5" height="18" rx="1.5"/><rect x="16" y="5" width="5" height="18" rx="1.5"/></svg>
+        </button>
+        <button class="ctrl ctrl-secondary">
+          <svg viewBox="0 0 22 22" fill="none" stroke-width="1.8" stroke-linecap="round"><path d="M11 2v6M11 14v6M2 11h6M14 11h6"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="home-indicator"></div>
+  </div>
+
+  <!-- COMPLETE -->
+  <div class="screen" id="complete">
+    <div class="screen-content">
+      <div class="complete-inner">
+        <svg class="complete-badge" viewBox="0 0 110 110" fill="none">
+          <defs>
+            <linearGradient id="badgeGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#4a6b52"/>
+              <stop offset="100%" stop-color="#2f4a34"/>
+            </linearGradient>
+          </defs>
+          <circle cx="55" cy="55" r="52" stroke="#2f4a34" stroke-width="1.5" fill="none" stroke-dasharray="2 4" opacity="0.3"/>
+          <circle cx="55" cy="55" r="44" fill="url(#badgeGrad)"/>
+          <path d="M38,60 L38,42 L68,42 L74,60 L68,75 L46,75 Z" stroke="#f5f2ec" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="38" cy="60" r="3.5" fill="#c4512d"/>
+          <text x="55" y="92" text-anchor="middle" font-family="Geist Mono, monospace" font-size="7" fill="#f5f2ec" letter-spacing="1.2">PEARL DISTRICT</text>
+        </svg>
+
+        <div class="complete-title">Route <em>collected</em>.</div>
+        <div class="complete-route">The Pearl to Fields Park Loop</div>
+
+        <div class="complete-stats">
+          <div class="complete-stat">
+            <div class="complete-stat-value">3.2</div>
+            <div class="complete-stat-label">Miles</div>
+          </div>
+          <div class="complete-stat">
+            <div class="complete-stat-value">31:47</div>
+            <div class="complete-stat-label">Time</div>
+          </div>
+          <div class="complete-stat">
+            <div class="complete-stat-value">42<span style="font-size:12px;">ft</span></div>
+            <div class="complete-stat-label">Elevation</div>
+          </div>
+        </div>
+
+        <div class="complete-progress">
+          <div class="progress-label">◆ Your Portland passport</div>
+          <div class="progress-text"><strong>13</strong> of 47 routes discovered · <strong>3</strong> of 5 in the Pearl</div>
+          <div class="progress-bar">
+            <div class="progress-fill"></div>
+          </div>
+        </div>
+
+        <div class="complete-reflect">Nice amble. The rest of Portland is waiting.</div>
+
+        <button class="cta-primary" onclick="goTo('passport')">
+          See your passport
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 8h8M9 5l3 3-3 3"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="home-indicator"></div>
+  </div>
+
+  <!-- PASSPORT -->
+  <div class="screen" id="passport">
+    <div class="screen-content">
+      <div class="passport-hero">
+        <div class="passport-label">◆ Your Portland passport</div>
+        <div class="passport-title">Know your<br/>city by <em>foot</em>.</div>
+
+        <div class="passport-stats-row">
+          <div class="big-stat">13</div>
+          <div class="big-stat-sub">
+            routes discovered<br/>
+            <strong>34 to go</strong> · 4 neighborhoods explored
+          </div>
+        </div>
+      </div>
+
+      <div class="passport-map">
+        <svg viewBox="0 0 400 260" preserveAspectRatio="xMidYMid slice">
+          <path d="M0,150 Q100,160 200,145 T400,155 L400,200 Q300,210 200,195 T0,205 Z" fill="#a8c4d1" opacity="0.5"/>
+          <path d="M0,20 Q30,10 60,20 Q80,40 70,70 Q60,100 40,110 Q20,100 10,80 Q0,50 0,20 Z" fill="#9bb19a" opacity="0.4"/>
+          <g stroke="#c9c0a8" stroke-width="0.6" opacity="0.4">
+            <line x1="80" y1="0" x2="80" y2="260"/><line x1="130" y1="0" x2="130" y2="260"/>
+            <line x1="180" y1="0" x2="180" y2="260"/><line x1="230" y1="0" x2="230" y2="260"/>
+            <line x1="280" y1="0" x2="280" y2="260"/><line x1="330" y1="0" x2="330" y2="260"/>
+            <line x1="0" y1="50" x2="400" y2="50"/><line x1="0" y1="100" x2="400" y2="100"/>
+            <line x1="0" y1="250" x2="400" y2="250"/>
+          </g>
+
+          <path d="M135,100 L135,80 L170,80 L180,100 L170,120 L145,120 Z" stroke="#2f4a34" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M150,105 L160,90 L185,95 L180,115 L165,120 Z" stroke="#2f4a34" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M140,130 L150,140 L170,138 L175,125 L160,122 Z" stroke="#2f4a34" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M90,80 L110,70 L120,85 L105,95 Z" stroke="#2f4a34" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M195,140 L200,200 M200,140 L205,200" stroke="#2f4a34" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+          <path d="M85,110 L100,115 L105,130 L90,135 Z" stroke="#2f4a34" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+
+          <path d="M240,170 L260,165 L275,185 L260,200 L245,195 Z" stroke="#8a877e" stroke-width="1.5" stroke-dasharray="3 3" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity="0.6"/>
+          <path d="M290,175 L310,170 L315,195 L295,195 Z" stroke="#8a877e" stroke-width="1.5" stroke-dasharray="3 3" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity="0.6"/>
+          <path d="M340,175 L355,180 L355,205 L335,200 Z" stroke="#8a877e" stroke-width="1.5" stroke-dasharray="3 3" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity="0.6"/>
+          <path d="M120,30 L140,25 L150,45 L135,55 L115,45 Z" stroke="#8a877e" stroke-width="1.5" stroke-dasharray="3 3" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity="0.6"/>
+          <path d="M170,25 L195,30 L200,50 L175,55 Z" stroke="#8a877e" stroke-width="1.5" stroke-dasharray="3 3" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity="0.6"/>
+          <path d="M220,35 L240,30 L250,55 L230,60 Z" stroke="#8a877e" stroke-width="1.5" stroke-dasharray="3 3" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity="0.6"/>
+          <path d="M30,40 Q45,30 55,50 Q45,65 25,55 Z" stroke="#8a877e" stroke-width="1.5" stroke-dasharray="3 3" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity="0.6"/>
+          <path d="M20,70 L40,75 L35,95 L15,90 Z" stroke="#8a877e" stroke-width="1.5" stroke-dasharray="3 3" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity="0.6"/>
+          <path d="M215,220 L235,225 L230,245 L210,240 Z" stroke="#8a877e" stroke-width="1.5" stroke-dasharray="3 3" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity="0.6"/>
+          <path d="M260,225 L280,230 L275,250 L260,245 Z" stroke="#8a877e" stroke-width="1.5" stroke-dasharray="3 3" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity="0.6"/>
+
+          <text x="155" y="68" text-anchor="middle" font-family="Geist Mono, monospace" font-size="8" fill="#4a4942" letter-spacing="1" font-weight="500">PEARL</text>
+          <text x="95" y="65" text-anchor="middle" font-family="Geist Mono, monospace" font-size="8" fill="#4a4942" letter-spacing="1" font-weight="500">NW</text>
+          <text x="200" y="130" text-anchor="middle" font-family="Geist Mono, monospace" font-size="8" fill="#4a4942" letter-spacing="1" font-weight="500">WATERFRONT</text>
+          <text x="180" y="20" text-anchor="middle" font-family="Geist Mono, monospace" font-size="8" fill="#8a877e" letter-spacing="1" font-weight="500">NORTH</text>
+          <text x="290" y="160" text-anchor="middle" font-family="Geist Mono, monospace" font-size="8" fill="#8a877e" letter-spacing="1" font-weight="500">SOUTHEAST</text>
+          <text x="40" y="140" text-anchor="middle" font-family="Geist Mono, monospace" font-size="8" fill="#8a877e" letter-spacing="1" font-weight="500">FOREST PARK</text>
+        </svg>
+
+        <div class="passport-map-overlay">
+          <div class="map-overlay-legend">
+            <div class="legend-item"><span class="legend-dot done"></span>Run</div>
+            <div class="legend-item"><span class="legend-dot open"></span>Waiting</div>
+          </div>
+          <div style="font-family: 'Geist Mono', monospace; font-size: 9px; color: var(--ink-soft); letter-spacing: 0.05em;">PORTLAND · OR</div>
+        </div>
+      </div>
+
+      <div class="section-label">By neighborhood</div>
+
+      <div class="neighborhood-cards">
+
+        <div class="neighborhood-card complete">
+          <div class="neighborhood-header">
+            <div class="neighborhood-name">The Pearl</div>
+            <div class="neighborhood-complete-badge">
+              <svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="#2f4a34" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5l2 2 4-4"/></svg>
+              Complete
+            </div>
+          </div>
+          <div class="neighborhood-bar"><div class="neighborhood-fill" style="width: 100%;"></div></div>
+          <div class="neighborhood-routes">
+            <div class="route-pip done"></div><div class="route-pip done"></div><div class="route-pip done"></div><div class="route-pip done"></div><div class="route-pip done"></div>
+          </div>
+        </div>
+
+        <div class="neighborhood-card">
+          <div class="neighborhood-header">
+            <div class="neighborhood-name">Northwest</div>
+            <div class="neighborhood-count"><strong>4</strong> of 8</div>
+          </div>
+          <div class="neighborhood-bar"><div class="neighborhood-fill" style="width: 50%;"></div></div>
+          <div class="neighborhood-routes">
+            <div class="route-pip done"></div><div class="route-pip done"></div><div class="route-pip done"></div><div class="route-pip done"></div>
+            <div class="route-pip open"></div><div class="route-pip open"></div><div class="route-pip open"></div><div class="route-pip open"></div>
+          </div>
+        </div>
+
+        <div class="neighborhood-card">
+          <div class="neighborhood-header">
+            <div class="neighborhood-name">Waterfront</div>
+            <div class="neighborhood-count"><strong>3</strong> of 6</div>
+          </div>
+          <div class="neighborhood-bar"><div class="neighborhood-fill" style="width: 50%;"></div></div>
+          <div class="neighborhood-routes">
+            <div class="route-pip done"></div><div class="route-pip done"></div><div class="route-pip done"></div>
+            <div class="route-pip open"></div><div class="route-pip open"></div><div class="route-pip open"></div>
+          </div>
+        </div>
+
+        <div class="neighborhood-card">
+          <div class="neighborhood-header">
+            <div class="neighborhood-name">Slabtown</div>
+            <div class="neighborhood-count"><strong>1</strong> of 4</div>
+          </div>
+          <div class="neighborhood-bar"><div class="neighborhood-fill" style="width: 25%;"></div></div>
+          <div class="neighborhood-routes">
+            <div class="route-pip done"></div><div class="route-pip open"></div><div class="route-pip open"></div><div class="route-pip open"></div>
+          </div>
+        </div>
+
+        <div class="neighborhood-card">
+          <div class="neighborhood-header">
+            <div class="neighborhood-name">North Portland</div>
+            <div class="neighborhood-count"><strong>0</strong> of 9</div>
+          </div>
+          <div class="neighborhood-bar"><div class="neighborhood-fill" style="width: 0%;"></div></div>
+          <div class="neighborhood-routes">
+            <div class="route-pip open"></div><div class="route-pip open"></div><div class="route-pip open"></div><div class="route-pip open"></div><div class="route-pip open"></div><div class="route-pip open"></div><div class="route-pip open"></div><div class="route-pip open"></div><div class="route-pip open"></div>
+          </div>
+        </div>
+
+        <div class="neighborhood-card">
+          <div class="neighborhood-header">
+            <div class="neighborhood-name">Southeast</div>
+            <div class="neighborhood-count"><strong>0</strong> of 12</div>
+          </div>
+          <div class="neighborhood-bar"><div class="neighborhood-fill" style="width: 0%;"></div></div>
+          <div class="neighborhood-routes">
+            <div class="route-pip open"></div><div class="route-pip open"></div><div class="route-pip open"></div><div class="route-pip open"></div><div class="route-pip open"></div><div class="route-pip open"></div><div class="route-pip open"></div><div class="route-pip open"></div><div class="route-pip open"></div><div class="route-pip open"></div><div class="route-pip open"></div><div class="route-pip open"></div>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="section-label">Recently collected</div>
+
+      <div class="collected-section">
+        <div class="collected-list">
+          <div class="collected-item">
+            <div class="collected-stamp">
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 10l3 3 7-7"/></svg>
+            </div>
+            <div class="collected-info">
+              <div class="collected-name">The Pearl to Fields Park Loop</div>
+              <div class="collected-meta">Maya R. · 3.2 mi</div>
+            </div>
+            <div class="collected-date">Today</div>
+          </div>
+
+          <div class="collected-item">
+            <div class="collected-stamp">
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 10l3 3 7-7"/></svg>
+            </div>
+            <div class="collected-info">
+              <div class="collected-name">Willamette Waterfront Out-and-Back</div>
+              <div class="collected-meta">Maya R. · 3.1 mi</div>
+            </div>
+            <div class="collected-date">Tue</div>
+          </div>
+
+          <div class="collected-item">
+            <div class="collected-stamp">
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 10l3 3 7-7"/></svg>
+            </div>
+            <div class="collected-info">
+              <div class="collected-name">NW 23rd Coffee Crawl</div>
+              <div class="collected-meta">James T. · 2.4 mi</div>
+            </div>
+            <div class="collected-date">Sun</div>
+          </div>
+
+          <div class="collected-item">
+            <div class="collected-stamp">
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 10l3 3 7-7"/></svg>
+            </div>
+            <div class="collected-info">
+              <div class="collected-name">Slabtown & Back</div>
+              <div class="collected-meta">Maya R. · 2.8 mi</div>
+            </div>
+            <div class="collected-date">Apr 12</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+    <div class="tab-bar"></div>
+    <div class="home-indicator"></div>
+  </div>
+
+  <!-- YOU -->
+  <div class="screen" id="you">
+    <div class="screen-content">
+      <div class="you-profile">
+        <div class="you-avatar">F</div>
+        <div class="you-name">Fran</div>
+        <div class="you-city">Portland · Since April 2026</div>
+      </div>
+
+      <div class="you-stats-grid">
+        <div class="you-stat">
+          <div class="you-stat-value">13</div>
+          <div class="you-stat-label">Routes</div>
+        </div>
+        <div class="you-stat">
+          <div class="you-stat-value">41.2</div>
+          <div class="you-stat-label">Miles</div>
+        </div>
+        <div class="you-stat">
+          <div class="you-stat-value">4</div>
+          <div class="you-stat-label">Hoods</div>
+        </div>
+      </div>
+
+      <div class="run-history">
+        <div class="section-label" style="padding: 0; margin-bottom: 14px;">Your ambles</div>
+        <div class="history-list">
+          <div class="history-item">
+            <div class="history-date"><div class="history-day">19</div><div class="history-month">Apr</div></div>
+            <div class="history-info">
+              <div class="history-name">The Pearl to Fields Park Loop</div>
+              <div class="history-meta">3.2 mi · 31:47</div>
+            </div>
+          </div>
+          <div class="history-item">
+            <div class="history-date"><div class="history-day">16</div><div class="history-month">Apr</div></div>
+            <div class="history-info">
+              <div class="history-name">Willamette Waterfront Out-and-Back</div>
+              <div class="history-meta">3.1 mi · 29:22</div>
+            </div>
+          </div>
+          <div class="history-item">
+            <div class="history-date"><div class="history-day">14</div><div class="history-month">Apr</div></div>
+            <div class="history-info">
+              <div class="history-name">NW 23rd Coffee Crawl</div>
+              <div class="history-meta">2.4 mi · 24:50</div>
+            </div>
+          </div>
+          <div class="history-item">
+            <div class="history-date"><div class="history-day">12</div><div class="history-month">Apr</div></div>
+            <div class="history-info">
+              <div class="history-name">Slabtown & Back</div>
+              <div class="history-meta">2.8 mi · 27:05</div>
+            </div>
+          </div>
+          <div class="history-item">
+            <div class="history-date"><div class="history-day">10</div><div class="history-month">Apr</div></div>
+            <div class="history-info">
+              <div class="history-name">A quick one from home</div>
+              <div class="history-meta">Private · 2.1 mi · 20:12</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="you-footer-note">Your ambles are yours. Always private by default.</div>
+      </div>
+
+    </div>
+    <div class="tab-bar"></div>
+    <div class="home-indicator"></div>
+  </div>
+
+</div>
+
+<script>
+  const tabBarHTML = `
+    <button class="tab" data-tab="explore" onclick="goTo('explore')">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12l3-3 2 2 3-5"/></svg>
+      <span class="tab-label">Explore</span>
+    </button>
+    <button class="tab" data-tab="passport" onclick="goTo('passport')">
+      <svg viewBox="0 0 24 24"><path d="M5 4h14v16H5z"/><path d="M5 9h14"/><circle cx="12" cy="14" r="2"/></svg>
+      <span class="tab-label">Passport</span>
+    </button>
+    <button class="tab" data-tab="you" onclick="goTo('you')">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="4"/><path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>
+      <span class="tab-label">You</span>
+    </button>
+  `;
+  document.querySelectorAll('.tab-bar').forEach(tb => tb.innerHTML = tabBarHTML);
+
+  function goTo(id) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    window.scrollTo(0, 0);
+    const content = document.querySelector(`#${id} .screen-content`);
+    if (content) content.scrollTop = 0;
+
+    document.querySelectorAll('.tab').forEach(t => {
+      const targetTab = t.dataset.tab;
+      if (targetTab === id) t.classList.add('active');
+      else t.classList.remove('active');
+    });
+
+    if (id === 'generating') runGeneratingSequence();
+    if (id === 'running') startRunTimer();
+    else stopRunTimer();
+  }
+
+  function selectChip(el) {
+    el.parentElement.querySelectorAll('.chip').forEach(c => c.classList.remove('selected'));
+    el.classList.add('selected');
+  }
+
+  const genSteps = [
+    'Finding your curators',
+    'Checking recent activity',
+    'Matching your time',
+    'Ready'
+  ];
+  let genTimer = null;
+  function runGeneratingSequence() {
+    const stepEl = document.getElementById('genStep');
+    let i = 0;
+    stepEl.textContent = genSteps[0];
+    clearInterval(genTimer);
+    genTimer = setInterval(() => {
+      i++;
+      if (i >= genSteps.length) { clearInterval(genTimer); return; }
+      stepEl.textContent = genSteps[i];
+    }, 550);
+  }
+
+  let runInterval = null;
+  let runSeconds = 0;
+  function startRunTimer() {
+    stopRunTimer();
+    runSeconds = 0;
+    updateRunDisplay();
+    runInterval = setInterval(() => {
+      runSeconds++;
+      updateRunDisplay();
+    }, 1000);
+  }
+  function stopRunTimer() {
+    if (runInterval) { clearInterval(runInterval); runInterval = null; }
+  }
+  function updateRunDisplay() {
+    const m = Math.floor(runSeconds / 60).toString().padStart(2, '0');
+    const s = (runSeconds % 60).toString().padStart(2, '0');
+    const timeEl = document.getElementById('liveTime');
+    const distEl = document.getElementById('liveDist');
+    if (timeEl) timeEl.textContent = `${m}:${s}`;
+    if (distEl) distEl.textContent = (runSeconds * 0.0032).toFixed(2);
+  }
+</script>
+</body>
+</html>
